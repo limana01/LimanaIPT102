@@ -1,0 +1,118 @@
+@page "/Product"
+@rendermode InteractiveServer
+@using ProductModel = Domain.Models.Product
+@using Framework.Services
+@inject IProductService ProductService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
+<PageTitle>Product Records — Limana</PageTitle>
+
+<!-- Header -->
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h3 style="margin:0; font-size:1.3rem; font-weight:700; color:#111827;">📦 Product Records</h3>
+        <p style="color:#9CA3AF; font-size:0.85rem; margin:4px 0 0;">Manage all product entries</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input style="border:1px solid #D1D5DB; border-radius:8px; padding:7px 12px; font-size:0.875rem; width:220px; outline:none;"
+               @bind="searchText" placeholder="Search name, category..." />
+        <button style="background:#6B7280; color:#fff; border:none; padding:7px 14px; border-radius:8px; font-size:0.875rem; font-weight:600; cursor:pointer;"
+                @onclick="SearchAsync">🔍 Search</button>
+        <button style="background:#ECFDF5; color:#059669; border:1px solid #6EE7B7; padding:7px 14px; border-radius:8px; font-size:0.875rem; font-weight:600; cursor:pointer;"
+                @onclick="LoadAsync">↻ Refresh</button>
+        <a href="/add_Product"
+           style="background:#059669; color:#fff; text-decoration:none; padding:7px 16px; border-radius:8px; font-size:0.875rem; font-weight:600;">
+            ➕ Add Record
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(statusMessage))
+{
+    <div style="background:#D1FAE5; color:#065F46; border:1px solid #6EE7B7; border-radius:8px; padding:10px 16px; margin-bottom:16px; font-size:0.875rem;">
+        ✅ @statusMessage
+    </div>
+}
+
+<!-- Table card -->
+<div style="background:#fff; border:1px solid #E5E7EB; border-radius:14px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,0.04);">
+    <table style="width:100%; border-collapse:collapse; font-size:0.875rem;">
+        <thead>
+            <tr style="background:#F3F4F6; border-bottom:1px solid #E5E7EB;">
+                <th style="padding:12px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#374151; width:60px;">ID</th>
+                <th style="padding:12px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#374151;">NAME</th>
+                <th style="padding:12px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#374151;">CATEGORY</th>
+                <th style="padding:12px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#374151;">DESCRIPTION</th>
+                <th style="padding:12px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#374151;">PRICE</th>
+                <th style="padding:12px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#374151; width:140px;">ACTION</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!list.Any())
+            {
+                <tr>
+                    <td colspan="6" style="text-align:center; padding:48px; color:#9CA3AF;">
+                        No records found.
+                    </td>
+                </tr>
+            }
+            @foreach (var item in list)
+            {
+                <tr style="border-bottom:1px solid #F3F4F6;">
+                    <td style="padding:12px 16px; color:#9CA3AF;">@item.Id</td>
+                    <td style="padding:12px 16px; font-weight:600; color:#111827;">@item.Name</td>
+                    <td style="padding:12px 16px; color:#374151;">@item.Category</td>
+                    <td style="padding:12px 16px;">
+                        <span style="background:#D1FAE5; color:#065F46; padding:3px 10px; border-radius:20px; font-size:0.78rem; font-weight:600;">
+                            @item.Description
+                        </span>
+                    </td>
+                    <td style="padding:12px 16px; color:#059669; font-weight:700;">₱@item.Price?.ToString("N2")</td>
+                    <td style="padding:12px 16px;">
+                        <a href="@($"/edit_Product/{item.Id}")"
+                           style="background:#059669; color:#fff; text-decoration:none; padding:5px 12px; border-radius:6px; font-size:0.8rem; font-weight:600; margin-right:4px;">
+                            ✏ Edit
+                        </a>
+                        <button style="background:#DC2626; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-size:0.8rem; font-weight:600; cursor:pointer;"
+                                @onclick="() => ConfirmDelete(item.Id)">🗑</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<p style="margin-top:12px; color:#9CA3AF; font-size:0.8rem;">Total Records: @list.Count</p>
+
+@code {
+    List<ProductModel> list = new();
+    string searchText = "";
+    string? statusMessage;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    async Task LoadAsync()
+    {
+        list = (await Task.Run(() => ProductService.GetAll())).ToList();
+        StateHasChanged();
+    }
+
+    async Task SearchAsync()
+    {
+        list = (await Task.Run(() => ProductService.Search(searchText))).ToList();
+        StateHasChanged();
+    }
+
+    async Task ConfirmDelete(int? id)
+    {
+        if (id == null) return;
+        var ok = await JS.InvokeAsync<bool>("confirm", $"Delete record #{id}?");
+        if (!ok) return;
+        await Task.Run(() => ProductService.Remove(id.Value));
+        statusMessage = $"Record #{id} deleted.";
+        await LoadAsync();
+    }
+}

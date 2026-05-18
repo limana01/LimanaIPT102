@@ -1,0 +1,84 @@
+@implements IDisposable
+@inject NavigationManager NavigationManager
+
+<!-- Top navbar -->
+<div style="background:#111827; padding:0 24px; height:56px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,0.3);">
+
+    <!-- Brand -->
+    <a href="" style="display:flex; align-items:center; gap:10px; text-decoration:none;">
+        <div style="background:#059669; border-radius:10px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; font-size:18px;">📦</div>
+        <span style="color:#F9FAFB; font-weight:800; font-size:1rem; letter-spacing:0.04em;">LIMANA</span>
+        <span style="color:#6EE7B7; font-size:0.75rem; font-weight:500; margin-left:2px;">Product System</span>
+    </a>
+
+    <!-- Nav links -->
+    <nav style="display:flex; align-items:center; gap:4px;">
+        <NavLink href="" Match="NavLinkMatch.All"
+                 style="color:#9CA3AF; text-decoration:none; padding:6px 14px; border-radius:8px; font-size:0.875rem; font-weight:500; transition:all 0.15s;"
+                 ActiveClass="nav-active">
+            🏠 Home
+        </NavLink>
+        <NavLink href="Product"
+                 style="color:#9CA3AF; text-decoration:none; padding:6px 14px; border-radius:8px; font-size:0.875rem; font-weight:500;"
+                 ActiveClass="nav-active">
+            📦 Products
+        </NavLink>
+
+        <AuthorizeView>
+            <Authorized>
+                <NavLink href="Account/Manage"
+                         style="color:#9CA3AF; text-decoration:none; padding:6px 14px; border-radius:8px; font-size:0.875rem; font-weight:500;"
+                         ActiveClass="nav-active">
+                    👤 @context.User.Identity?.Name
+                </NavLink>
+                <form action="Account/Logout" method="post" style="margin:0;">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                    <button type="submit" style="background:#DC2626; color:#fff; border:none; padding:6px 14px; border-radius:8px; font-size:0.875rem; font-weight:600; cursor:pointer;">
+                        Logout
+                    </button>
+                </form>
+            </Authorized>
+            <NotAuthorized>
+                <NavLink href="Account/Register"
+                         style="color:#9CA3AF; text-decoration:none; padding:6px 14px; border-radius:8px; font-size:0.875rem; font-weight:500;"
+                         ActiveClass="nav-active">
+                    Register
+                </NavLink>
+                <NavLink href="Account/Login"
+                         style="background:#059669; color:#fff; text-decoration:none; padding:6px 16px; border-radius:8px; font-size:0.875rem; font-weight:600;"
+                         ActiveClass="nav-active">
+                    Login
+                </NavLink>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</div>
+
+<style>
+    .nav-active {
+        background: #059669 !important;
+        color: #ffffff !important;
+    }
+</style>
+
+@code {
+    private string? currentUrl;
+
+    protected override void OnInitialized()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

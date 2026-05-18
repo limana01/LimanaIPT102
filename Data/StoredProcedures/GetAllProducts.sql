@@ -1,0 +1,6 @@
+CREATE PROCEDURE [dbo].[GetAllProducts]
+AS
+BEGIN
+    SELECT * FROM Product
+    ORDER BY Id DESC;
+END
